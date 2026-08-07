@@ -2,8 +2,6 @@
 
 PyTorch implementation of **Semantic Purification and Time-Causal Stabilization with Energy-Inspired Arbitration Framework (SCEF)** for multimodal sentiment analysis.
 
-The repository is organized in a compact paper-code style similar to common academic repositories such as CE-Net: method overview, environment setup, data preparation, training command, and citation placeholder.
-
 ## Overview
 
 SCEF contains three main components:
@@ -117,13 +115,4 @@ python train.py \
 
 ## Citation
 
-If this code is useful for your research, please cite the corresponding SCEF paper.
-
-```bibtex
-@article{scef,
-  title   = {Semantic Purification and Time-Causal Stabilization with Energy-Inspired Arbitration Framework},
-  author  = {Anonymous},
-  journal = {TBD},
-  year    = {2026}
-}
-```
+If this code is useful for your research, please cite the corresponding SCEF paper. The BibTeX entry will be updated after publication.
