@@ -31,7 +31,7 @@ try:
             kwargs.pop('weights_only', None)
             return _orig_load(*args, **kwargs)
         torch.load = _load_compat
-        print("[Patch] torch.load 已兼容：忽略 'weights_only' 参数", flush=True)
+        print("[Patch] torch.load ignores the weights_only argument", flush=True)
 except Exception:
     pass
 import nltk
@@ -40,10 +40,10 @@ try:
     _ = wn.synsets('good')
 except LookupError:
     if ALLOW_NLTK_DOWNLOAD:
-        log("NLTK wordnet/sentiwordnet 缺失，正在下载（仅此步骤会联网）...")
+        log("NLTK wordnet/sentiwordnet not found; downloading resources.")
         nltk.download('wordnet'); nltk.download('omw-1.4'); nltk.download('sentiwordnet')
     else:
-        die("NLTK 词库缺失（wordnet/sentiwordnet）。请离线放置到 nltk_data 后重试，或设置 ALLOW_NLTK_DOWNLOAD=True。")
+        die("NLTK wordnet/sentiwordnet resources are missing. Place them under nltk_data or set ALLOW_NLTK_DOWNLOAD=True.")
 def _to_scalar_str(x) -> str:
     if isinstance(x, bytes):
         try:
@@ -92,7 +92,7 @@ def _ensure(src: str, dst: str):
 def prepare_stanza_dir(base_dir: str) -> str:
     base_dir = os.path.normpath(os.path.realpath(os.path.expanduser(base_dir)))
     resource_root = os.path.dirname(base_dir) if os.path.basename(base_dir) == "pos" else base_dir
-    log(f"资源根目录: {resource_root}")
+    log(f"Resource root: {resource_root}")
     need = {
         ("pos","combined_charlm.pt"):      os.path.join(resource_root, "pos", "combined_charlm.pt"),
         ("tokenize","combined.pt"):        os.path.join(resource_root, "tokenize", "combined.pt"),
@@ -102,7 +102,7 @@ def prepare_stanza_dir(base_dir: str) -> str:
     }
     missing = [p for p in need.values() if not os.path.isfile(p)]
     if missing:
-        die("缺少必需模型文件：\n  " + "\n  ".join(missing))
+        die("Missing required model files:\n  " + "\n  ".join(missing))
     pkg_root = os.path.join(resource_root, "en", "default")
     for d in ["pos","tokenize","mwt","lemma","pretrain","ner",
               "forward_charlm","backward_charlm","sentiment","constituency","depparse"]:
@@ -123,7 +123,7 @@ def prepare_stanza_dir(base_dir: str) -> str:
     for rel, target in alias_pairs:
         alias = os.path.join(resource_root, "en", rel)
         _ensure(target, alias)
-    log(f"已构建离线目录: {pkg_root}")
+    log(f"Offline Stanza directory prepared: {pkg_root}")
     return resource_root
 def force_offline_env():
     os.environ["HF_HUB_OFFLINE"] = "1"
@@ -135,11 +135,11 @@ def build_stanza_pipeline(resource_root: str):
     import stanza.resources.common as rc
     from stanza.pipeline.core import DownloadMethod
     rc.download_models = lambda *a, **k: None
-    rc.request_file = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("离线模式禁止下载"))
-    rc.download_file = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("离线模式禁止下载"))
+    rc.request_file = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("Download is disabled in offline mode"))
+    rc.download_file = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("Download is disabled in offline mode"))
     processors = "tokenize,pos"
     package = {"tokenize": "default", "pos": "default"}
-    log(f"初始化 Stanza 管线（GPU={USE_GPU}，processors={processors}，package={package}）...")
+    log(f"Initializing Stanza pipeline (GPU={USE_GPU}, processors={processors}, package={package})...")
     nlp = stanza.Pipeline(
         lang="en",
         processors=processors,
@@ -155,7 +155,7 @@ def build_stanza_pipeline(resource_root: str):
         log(f"torch.cuda.is_available = {torch.cuda.is_available()}")
     except Exception:
         pass
-    log("Stanza 管线就绪。")
+    log("Stanza pipeline is ready.")
     return nlp
 def stanza_pos_tags(nlp, words: List[str]) -> List[str]:
     doc = nlp([words])
@@ -241,7 +241,7 @@ def fit_gmm_codebook_from_frames(frames_list, n_clusters, mean, std, name=""):
         km_init.fit(X)
         means_init = km_init.cluster_centers_
     except Exception as e:
-        log(f"[WARN] KMeans 初始化失败，改用随机初始化。原因：{e}")
+        log(f"[WARN] KMeans initialization failed; using random initialization. Reason: {e}")
         means_init = None
     try:
         gmm = GaussianMixture(
@@ -257,13 +257,13 @@ def fit_gmm_codebook_from_frames(frames_list, n_clusters, mean, std, name=""):
         if means_init is not None:
             gmm.means_init = means_init
         gmm.fit(X)
-        log(f"GMM[{name}] 完成。")
+        log(f"GMM[{name}] done.")
         return gmm
     except Exception as e:
-        log(f"[WARN] GMM[{name}] 失败，回退 KMeans。原因：{e}")
+        log(f"[WARN] GMM[{name}] failed; falling back to KMeans. Reason: {e}")
         km = KMeans(n_clusters=n_clusters, max_iter=FALLBACK_KMEANS_MAX_ITER, n_init=10, random_state=RANDOM_STATE)
         km.fit(X)
-        log(f"KMeans[{name}] 完成（fallback）。")
+        log(f"KMeans[{name}] done (fallback).")
         return km
 def convert_split(split_dict: Dict[str, Any],
                   nlp,
@@ -293,43 +293,43 @@ def convert_split(split_dict: Dict[str, Any],
                     clean_seg_id(split_dict['id'][i])))
         if (i+1) % LOG_EVERY == 0:
             log(f"[{split_name}] processed {i+1}/{N}")
-    log(f"[{split_name}] 完成。")
+    log(f"[{split_name}] done.")
     if out:
         s, _, _ = out[0]
         log(f"[{split_name}] example: v_fixed={np.shape(s[1])}, a_fixed={np.shape(s[2])}, "
             f"pos={len(s[3])}, polar={len(s[4])}, v_ids={np.shape(s[5])}, a_ids={np.shape(s[6])}")
     return out
 def main():
-    log("==== 开始数据转换（离线） ====")
+    log("==== Start offline data conversion ====")
     resource_root = prepare_stanza_dir(STANZA_RESOURCE_DIR)
     try:
         nlp = build_stanza_pipeline(resource_root)
     except Exception as e:
-        die(f"Stanza 初始化失败：{e}")
+        die(f"Stanza initialization failed: {e}")
     if not os.path.isfile(INPUT_PKL):
-        die(f"找不到输入文件：{INPUT_PKL}")
+        die(f"Input file not found: {INPUT_PKL}")
     shutil.copy(INPUT_PKL, INPUT_PKL + ".bak")
-    log(f"已备份：{INPUT_PKL}.bak")
-    log(f"加载 {INPUT_PKL} ...")
+    log(f"Backup created: {INPUT_PKL}.bak")
+    log(f"Loading {INPUT_PKL} ...")
     with open(INPUT_PKL, "rb") as f:
         data = pickle.load(f)
     keys = list(data.keys())
     log(f"Top-level keys = {keys}")
     if 'valid' in data and 'dev' not in data:
         data['dev'] = data.pop('valid')
-        log("已将 'valid' 重命名为 'dev'。")
+        log("Renamed split 'valid' to 'dev'.")
     for need in ('train','dev','test'):
         if need not in data:
-            die(f"数据缺少 split: {need}")
+            die(f"Missing split: {need}")
     train, dev, test = data['train'], data['dev'], data['test']
     log(f"Sizes: train={len(train['raw_text'])}, dev={len(dev['raw_text'])}, test={len(test['raw_text'])}")
-    log("[Zscore] 计算 train/audio ...")
+    log("[Zscore] computing train/audio ...")
     mean_a, std_a = compute_zscore(train['audio']); log(f"audio mean/std: {mean_a.shape}/{std_a.shape}")
-    log("[Zscore] 计算 train/vision ...")
+    log("[Zscore] computing train/vision ...")
     mean_v, std_v = compute_zscore(train['vision']); log(f"vision mean/std: {mean_v.shape}/{std_v.shape}")
-    log("[Codebook] 拟合 GMM (audio)...")
+    log("[Codebook] fitting GMM (audio)...")
     cb_a = fit_gmm_codebook_from_frames(train['audio'], AUDIO_GMM_COMPONENTS, mean_a, std_a, name="audio")
-    log("[Codebook] 拟合 GMM (vision)...")
+    log("[Codebook] fitting GMM (vision)...")
     cb_v = fit_gmm_codebook_from_frames(train['vision'], VISUAL_GMM_COMPONENTS, mean_v, std_v, name="vision")
     log("[Convert] train ...")
     out_train = convert_split(train, nlp, cb_a, cb_v, mean_a, std_a, mean_v, std_v, "train")
@@ -337,9 +337,9 @@ def main():
     out_dev   = convert_split(dev,   nlp, cb_a, cb_v, mean_a, std_a, mean_v, std_v, "dev")
     log("[Convert] test ...")
     out_test  = convert_split(test,  nlp, cb_a, cb_v, mean_a, std_a, mean_v, std_v, "test")
-    log(f"保存到 {OUTPUT_PKL} ...")
+    log(f"Saving to {OUTPUT_PKL} ...")
     with open(OUTPUT_PKL, "wb") as f:
         pickle.dump({'train': out_train, 'dev': out_dev, 'test': out_test}, f)
-    log(f"[完成] 已保存：{OUTPUT_PKL}")
+    log(f"Saved: {OUTPUT_PKL}")
 if __name__ == "__main__":
     main()

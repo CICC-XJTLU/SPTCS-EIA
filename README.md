@@ -106,19 +106,19 @@ dataset/1/negative.txt
 
 ## Pretrained Model
 
-Download the SentiLARE pretrained files from:
+English experiments use the RoBERTa-based SentiLARE encoder. Download the SentiLARE files from:
 
 ```text
 https://drive.google.com/file/d/1onz0ds0CchBRFcSc_AkTLH_AZX_iNTjO/view?usp=share_link
 ```
 
-Put all files under:
+Put the English encoder files under:
 
 ```text
-pretrained_model/sentilare_model/
+pretrained_model/sentilare_roberta/
 ```
 
-Put the model and tokenizer files required by `from_pretrained` in this directory:
+Required files:
 
 ```text
 config.json
@@ -129,7 +129,25 @@ tokenizer_config.json
 special_tokens_map.json
 ```
 
-If the pretrained model is BERT-based, `vocab.txt` is required instead of the RoBERTa tokenizer files.
+Chinese experiments use the BERT-based SentiLARE encoder. Prepare a BERT-compatible Chinese checkpoint from:
+
+```text
+https://huggingface.co/google-bert/bert-base-chinese
+```
+
+Put the Chinese encoder files under:
+
+```text
+pretrained_model/sentilare_bert/
+```
+
+Required files:
+
+```text
+config.json
+pytorch_model.bin
+vocab.txt
+```
 
 ## Project Structure
 
@@ -148,7 +166,9 @@ If the pretrained model is BERT-based, `vocab.txt` is required instead of the Ro
 |       `-- modeling_sentilr_roberta.py
 |-- pretrained_model/
 |   |-- .gitkeep
-|   `-- sentilare_model/
+|   |-- sentilare_roberta/
+|   |   `-- .gitkeep
+|   `-- sentilare_bert/
 |       `-- .gitkeep
 |-- utils/
 |   |-- databuilder.py
@@ -171,7 +191,7 @@ python train.py
 Training with explicit paths:
 
 ```bash
-python train.py --data_path ./dataset/unaligned_504.pkl --model_name_or_path ./pretrained_model/sentilare_model/
+python train.py --data_path ./dataset/unaligned_504.pkl --model_name_or_path ./pretrained_model/sentilare_roberta/
 ```
 
 Common MOSI setting:
@@ -183,7 +203,13 @@ python train.py --dataset mosi --seed 96 --n_epochs 25 --learning_rate 6e-5 --tr
 MOSEI example:
 
 ```bash
-python train.py --dataset mosei --data_path ./dataset/unaligned_3921.pkl --model_name_or_path ./pretrained_model/sentilare_model/
+python train.py --dataset mosei --data_path ./dataset/unaligned_3921.pkl --model_name_or_path ./pretrained_model/sentilare_roberta/
+```
+
+Chinese setting:
+
+```bash
+python train.py --data_path ./dataset/unaligned_3921.pkl --model_name_or_path ./pretrained_model/sentilare_bert/
 ```
 
 ## Arguments

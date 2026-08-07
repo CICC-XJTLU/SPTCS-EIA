@@ -35,8 +35,8 @@ def parser_args():
     parser.add_argument("--model", type=str,
                         choices=["bert-base-uncased", "xlnet-base-cased", "roberta-base"],
                         default="roberta-base")
-    parser.add_argument("--model_name_or_path", default='./pretrained_model/sentilare_model/', type=str,
-                        help="Path to pre-trained model or shortcut name")
+    parser.add_argument("--model_name_or_path", default='./pretrained_model/sentilare_roberta/', type=str,
+                        help="Path to the pretrained language encoder")
     parser.add_argument("--learning_rate", type=float, default=6e-5)
     parser.add_argument("--weight_decay", type=float, default=0.0)
     parser.add_argument("--gradient_accumulation_step", type=int, default=1)
@@ -47,28 +47,28 @@ def parser_args():
     parser.add_argument("--adam_epsilon", default=1e-8, type=float)
     parser.add_argument("--use_wandb", action="store_true", default=False)
     parser.add_argument("--head_xattn_layers", type=int, default=2,
-                        help="跨模态注意力堆栈层数（Text↔Audio/Visual）")
+                        help="Number of cross-modal attention layers")
     parser.add_argument("--head_xattn_heads", type=int, default=4,
-                        help="跨模态/自注意力的多头数（需整除 hidden_size）")
+                        help="Number of attention heads")
     parser.add_argument("--head_ffn_mult", type=int, default=4,
-                        help="交互块内 FFN 宽度倍率")
+                        help="Feed-forward expansion factor")
     parser.add_argument("--head_use_ot", dest="head_use_ot", action="store_true",
-                        help="启用 Sinkhorn OT 对齐")
+                        help="Enable Sinkhorn OT alignment")
     parser.add_argument("--no_head_use_ot", dest="head_use_ot", action="store_false",
-                        help="禁用 Sinkhorn OT 对齐")
+                        help="Disable Sinkhorn OT alignment")
     parser.set_defaults(head_use_ot=True)
     parser.add_argument("--head_ot_eps", type=float, default=0.12,
-                        help="Sinkhorn entropic 正则 ε")
+                        help="Sinkhorn entropy regularization")
     parser.add_argument("--head_ot_iters", type=int, default=8,
-                        help="Sinkhorn 迭代次数")
+                        help="Number of Sinkhorn iterations")
     parser.add_argument("--head_ot_tau", type=float, default=2,
-                        help="代价矩阵缩放系数（温度）")
+                        help="Sinkhorn cost scaling temperature")
     parser.add_argument("--head_msd", type=int, default=14,
-                        help="multi-sample dropout 次数")
+                        help="Number of multi-sample dropout passes")
     parser.add_argument("--ERA_temp", type=float, default=4.0,
-                        help="Fusion temperature for ERA weights; lower values make sample-wise differences more visible.")
+                        help="ERA temperature")
     parser.add_argument("--ERA_entropy_w", type=float, default=0.01,
-                        help="Light entropy regularization to avoid modal collapse while keeping adaptive variation.")
+                        help="ERA entropy regularization weight")
     return parser.parse_args()
 def _detect_model_type(model_dir: str) -> str:
     cfg = os.path.join(model_dir, "config.json")
@@ -78,7 +78,7 @@ def _detect_model_type(model_dir: str) -> str:
         except Exception:
             pass
     return "bert" if os.path.isfile(os.path.join(model_dir, "vocab.txt")) else "roberta"
-def _resolve_model_dir(p: str, fallback="./pretrained_model/sentilare_model"):
+def _resolve_model_dir(p: str, fallback="./pretrained_model/sentilare_roberta"):
     s = str(p).strip()
     if s.startswith("{") and s.endswith("}"):
         p = fallback
@@ -94,11 +94,10 @@ def _resolve_model_dir(p: str, fallback="./pretrained_model/sentilare_model"):
             if {"config.json", "pytorch_model.bin"} <= fs:
                 return root
     raise FileNotFoundError(
-        f"未在 {p} 找到包含 config.json 和 pytorch_model.bin 的目录；"
-        f"如路径被覆盖成 JSON，请检查对 args.model_name_or_path 的赋值。"
+        f"Cannot find a directory under {p} that contains config.json and pytorch_model.bin."
     )
 def prep_for_training(args, num_train_optimization_steps: int):
-    model_dir = _resolve_model_dir(args.model_name_or_path, fallback="./pretrained_model/sentilare_model")
+    model_dir = _resolve_model_dir(args.model_name_or_path, fallback="./pretrained_model/sentilare_roberta")
     print(f"[Model] using directory = {model_dir}")
     mt = _detect_model_type(model_dir)
     print(f"[Model] detected model_type = {mt}")

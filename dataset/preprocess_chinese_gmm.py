@@ -31,7 +31,7 @@ try:
             kwargs.pop('weights_only', None)
             return _orig_load(*args, **kwargs)
         torch.load = _load_compat
-        print("[Patch] torch.load 已兼容：忽略 'weights_only' 参数", flush=True)
+        print("[Patch] torch.load ignores the weights_only argument", flush=True)
 except Exception:
     pass
 def force_offline_env():
@@ -40,7 +40,7 @@ def force_offline_env():
     os.environ["STANZA_RESOURCES_DEFAULT_VERSION"] = "local"
 def prepare_stanza_dir(base_dir: str) -> str:
     base_dir = os.path.abspath(base_dir)
-    log(f"Stanza 资源根目录: {base_dir}")
+    log(f"Stanza resource root: {base_dir}")
     def _ok(p):
         return os.path.isdir(p) and os.listdir(p)
     for lang, pkg in (("zh-hans", "gsdsimp"), ("zh", "gsd"), ("zh", "ctb")):
@@ -59,12 +59,12 @@ def prepare_stanza_dir(base_dir: str) -> str:
                             shutil.copytree(src, alias); log(f"[CopyAlias] {lang}/{name} <- {src}")
             res = os.path.join(base_dir, "resources.json")
             if not os.path.isfile(res):
-                log("[WARN] 未在资源根目录发现 resources.json（部分版本不强制需要，可忽略）。")
+                log("[WARN] resources.json was not found under the resource root.")
             return base_dir
     flat_tok = os.path.join(base_dir, "tokenize")
     flat_pos = os.path.join(base_dir, "pos")
     if _ok(flat_tok) and _ok(flat_pos):
-        log("[Compat] 检测到 flat 布局（tokenize/ 和 pos/ 在 base_dir）。适配到 zh-hans/gsdsimp/ ...")
+        log("[Compat] flat tokenize/pos layout detected; adapting to zh-hans/gsdsimp.")
         zh_pkg = os.path.join(base_dir, "zh-hans", "gsdsimp")
         os.makedirs(zh_pkg, exist_ok=True)
         for name in ['tokenize','pos','pretrain','forward_charlm','backward_charlm','lemma','depparse','sentiment','ner','constituency']:
@@ -89,20 +89,20 @@ def prepare_stanza_dir(base_dir: str) -> str:
                         shutil.copytree(src, alias); log(f"[CopyAlias] zh-hans/{name} <- {src}")
         res = os.path.join(base_dir, "resources.json")
         if not os.path.isfile(res):
-            log("[WARN] 未在资源根目录发现 resources.json（部分版本不强制需要，可忽略）。")
+            log("[WARN] resources.json was not found under the resource root.")
         return base_dir
-    die("未检测到中文模型。请将中文模型解压到 <base>/zh-hans/gsdsimp/（或 zh/gsd, zh/ctb），或直接把 tokenize/ 与 pos/ 放在 <base>/ 下。")
+    die("Chinese Stanza model not found. Place it under <base>/zh-hans/gsdsimp/, zh/gsd, zh/ctb, or put tokenize/ and pos/ directly under <base>.")
 def build_stanza_pipeline(resource_root: str):
     force_offline_env()
     import stanza
     import stanza.resources.common as rc
     from stanza.pipeline.core import DownloadMethod
     rc.download_models = lambda *a, **k: None
-    rc.request_file   = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("离线模式禁止下载"))
-    rc.download_file  = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("离线模式禁止下载"))
+    rc.request_file   = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("Download is disabled in offline mode"))
+    rc.download_file  = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("Download is disabled in offline mode"))
     processors = "tokenize,pos"
     package = {"tokenize": "gsdsimp", "pos": "gsdsimp"}
-    log(f"初始化 Stanza（LANG=zh-hans, processors={processors}, package={package}, GPU={USE_GPU}）...")
+    log(f"Initializing Stanza (LANG=zh-hans, processors={processors}, package={package}, GPU={USE_GPU})...")
     nlp = stanza.Pipeline(
         lang="zh-hans",
         processors=processors,
@@ -118,10 +118,10 @@ def build_stanza_pipeline(resource_root: str):
         log(f"torch.cuda.is_available = {torch.cuda.is_available()}")
     except Exception:
         pass
-    log("Stanza 管线就绪。")
+    log("Stanza pipeline is ready.")
     return nlp
 _ZH_PUNCT_MAP = {
-    '，': ',', '。': '.', '！': '!', '？': '?', '：': ':', '；': ';',
+    '，': ',', '。': '.', '！': '!', '？': ')', '：': ':', '；': ';',
     '（': '(', '）': ')', '【': '[', '】': ']', '「': '"', '」': '"',
     '『': '"', '』': '"', '、': ',', '—': '-', '－': '-', '《': '<', '》': '>',
 }
@@ -147,7 +147,7 @@ def _load_lexicon():
     posf = os.path.join(LEXICON_DIR, 'positive.txt')
     negf = os.path.join(LEXICON_DIR, 'negative.txt')
     if not os.path.isfile(posf) or not os.path.isfile(negf):
-        die(f"未找到 positive.txt / negative.txt，请检查 LEXICON_DIR: {LEXICON_DIR}")
+        die(f"positive.txt and negative.txt were not found under LEXICON_DIR: {LEXICON_DIR}")
     def _read(fp):
         tried = []
         for enc in ("utf-8","utf-8-sig","gb18030","gbk","cp936","big5","big5hkscs"):
@@ -155,22 +155,22 @@ def _load_lexicon():
                 with open(fp, 'r', encoding=enc, errors='strict') as f:
                     words = [w.strip() for w in f if w.strip()]
                 if enc.lower() != 'utf-8':
-                    log(f"[LEXICON] 检测到 {os.path.basename(fp)} 编码为 {enc}，已自动适配。")
+                    log(f"[LEXICON] detected {os.path.basename(fp)} encoding: {enc}; converted automatically.")
                 return set(words)
             except Exception:
                 tried.append(enc)
                 continue
         with open(fp, 'rb') as f:
             words = set(line.decode('utf-8', errors='ignore').strip() for line in f if line.strip())
-        log(f"[WARN] {os.path.basename(fp)} 使用 utf-8(ignore) 兜底读取（尝试过：{', '.join(tried)}）")
+        log(f"[WARN] {os.path.basename(fp)} was read with utf-8(ignore). Tried: {', '.join(tried)}")
         return words
     POS_WORDS = _read(posf)
     NEG_WORDS = _read(negf)
     both = POS_WORDS & NEG_WORDS
     if both:
         NEG_WORDS -= both
-        log(f"[WARN] 发现正负冲突 {len(both)} 个，已按正面优先处理。")
-    log(f"情感词典加载完成：pos={len(POS_WORDS)}, neg={len(NEG_WORDS)}")
+        log(f"[WARN] found {len(both)} overlapping lexicon entries; positive polarity is used.")
+    log(f"Sentiment lexicon loaded: pos={len(POS_WORDS)}, neg={len(NEG_WORDS)}")
     if USE_JIEBA_PRETOKENIZE:
         import jieba
         for w in POS_WORDS:
@@ -181,10 +181,10 @@ def _load_lexicon():
                 jieba.add_word(w, freq=10_000)
         for m in ["很","非常","特别","挺","太","有点","有些","有些许","有点儿"]:
             jieba.add_word(m, freq=8_000)
-        log("[JIEBA] 已将情感词与程度副词注入 jieba。")
+        log("[JIEBA] sentiment words and degree adverbs were added to jieba.")
 NEGATORS = {'不','没','沒有','无','非','别','未','勿','甭','毫不','难以','无法','别再','莫','并不','不是'}
 INTENS_DOWN = {'有点','有點','有一点','稍微','略','还算','還算','有些','有些许'}
-BARRIERS = {',', '.', '!', '?', ';', ':'}
+BARRIERS = {',', '.', '!', ')', ';', ':'}
 EMO_POS = {'哈哈','嘿嘿','lol','233','赞','棒','真好','开心'}
 EMO_NEG = {'呵呵','唉','呸','气死','无语','滚'}
 def extract_words_tags(nlp, raw_text: str, max_len: int) -> Tuple[List[str], List[str]]:
@@ -299,14 +299,14 @@ def fit_gmm_codebook_from_frames(frames_list, n_clusters, mean, std, name=""):
             X = np.unique(X, axis=0)
         except Exception:
             pass
-    log(f"GMM[{name}]: frames={X.shape[0]}, dim={X.shape[1]}, k={n_clusters}")
+    log(f"GMM[{name}] done (cov={cfg['covariance_type']}, reg={cfg['reg_covar']}, n_init={cfg['n_init']}, it={cfg['max_iter']}).")
     means_init = None
     try:
         km_init = KMeans(n_clusters=n_clusters, n_init=10, max_iter=100, random_state=RANDOM_STATE)
         km_init.fit(X)
         means_init = km_init.cluster_centers_
     except Exception as e:
-        log(f"[WARN] KMeans 初始化失败，改用随机初始化。原因：{e}")
+        log(f"[WARN] KMeans initialization failed; using random initialization. Reason: {e}")
     trial_cfgs = [
         dict(covariance_type="diag",      reg_covar=1e-4, n_init=5, max_iter=500),
         dict(covariance_type="tied",      reg_covar=1e-3, n_init=5, max_iter=500),
@@ -323,10 +323,10 @@ def fit_gmm_codebook_from_frames(frames_list, n_clusters, mean, std, name=""):
             if means_init is not None:
                 gmm.means_init = means_init
             gmm.fit(X)
-            log(f"GMM[{name}] 完成（cov={cfg['covariance_type']}, reg={cfg['reg_covar']}, n_init={cfg['n_init']}, it={cfg['max_iter']}）。")
+            log(f"GMM[{name}] done (cov={cfg['covariance_type']}, reg={cfg['reg_covar']}, n_init={cfg['n_init']}, it={cfg['max_iter']}).")
             return gmm
         except Exception as e:
-            log(f"[WARN] GMM[{name}] 方案 {cfg['covariance_type']} 失败：{e}")
+            log(f"[WARN] GMM[{name}] configuration {cfg['covariance_type']} failed: {e}")
     try:
         bgmm = BayesianGaussianMixture(
             n_components=n_clusters,
@@ -342,14 +342,14 @@ def fit_gmm_codebook_from_frames(frames_list, n_clusters, mean, std, name=""):
         if means_init is not None:
             bgmm.means_init = means_init
         bgmm.fit(X)
-        log(f"BayesianGMM[{name}] 完成。")
+        log(f"BayesianGMM[{name}] done.")
         return bgmm
     except Exception as e:
-        log(f"[WARN] BayesianGMM[{name}] 失败：{e}")
-    log(f"[WARN] 所有 GMM 尝试均失败，回退 KMeans。")
+        log(f"[WARN] BayesianGMM[{name}] failed: {e}")
+    log("[WARN] all GMM attempts failed; falling back to KMeans.")
     km = KMeans(n_clusters=n_clusters, max_iter=FALLBACK_KMEANS_MAX_ITER, n_init=10, random_state=RANDOM_STATE)
     km.fit(X)
-    log(f"KMeans[{name}] 完成（fallback）。")
+    log(f"KMeans[{name}] done (fallback).")
     return km
 def convert_split(split_dict: Dict[str, Any],
                   nlp,
@@ -395,49 +395,49 @@ def convert_split(split_dict: Dict[str, Any],
                     str(split_dict['id'][i]).replace('$_$', '_')))
         if (i+1) % LOG_EVERY == 0:
             log(f"[{split_name}] processed {i+1}/{N}")
-    log(f"[{split_name}] 完成。")
+    log(f"[{split_name}] done.")
     if out:
         s, _, _ = out[0]
         log(f"[{split_name}] example: v_fixed={np.shape(s[1])}, a_fixed={np.shape(s[2])}, "
             f"pos={len(s[3])}, polar={len(s[4])}, v_ids={np.shape(s[5])}, a_ids={np.shape(s[6])}")
     hit_rate = 100.0 * (pos_tok + neg_tok) / max(1, toks)
-    log(f"[{split_name}] 词表命中率≈{hit_rate:.2f}%（pos_tok={pos_tok}, neg_tok={neg_tok}, toks={toks}）")
+    log(f"[{split_name}] lexicon hit rate={hit_rate:.2f}% (pos_tok={pos_tok}, neg_tok={neg_tok})")
     if N > 0:
-        log(f"[{split_name}] 视觉ID整段单一比例={vis_all_same/N:.3f}  听觉ID整段单一比例={aud_all_same/N:.3f}")
+        log(f"[{split_name}] visual single-ID ratio={vis_all_same/N:.3f} audio single-ID ratio={aud_all_same/N:.3f}")
     return out
 def main():
-    log("==== 开始数据转换（离线，中文） ====")
+    log("==== Start offline Chinese data conversion ====")
     resource_root = prepare_stanza_dir(STANZA_RESOURCE_DIR)
     _load_lexicon()
     try:
         nlp = build_stanza_pipeline(resource_root)
     except Exception as e:
-        die(f"Stanza 初始化失败：{e}")
+        die(f"Stanza initialization failed: {e}")
     if not os.path.isfile(INPUT_PKL):
-        die(f"找不到输入文件：{INPUT_PKL}")
+        die(f"Input file not found: {INPUT_PKL}")
     if not os.path.isfile(INPUT_PKL + ".bak"):
         shutil.copy(INPUT_PKL, INPUT_PKL + ".bak")
-        log(f"已备份：{INPUT_PKL}.bak")
-    log(f"加载 {INPUT_PKL} ...")
+        log(f"Backup created: {INPUT_PKL}.bak")
+    log(f"Loading {INPUT_PKL} ...")
     with open(INPUT_PKL, "rb") as f:
         data = pickle.load(f)
     keys = list(data.keys())
     log(f"Top-level keys = {keys}")
     if 'valid' in data and 'dev' not in data:
         data['dev'] = data.pop('valid')
-        log("已将 'valid' 重命名为 'dev'。")
+        log("Renamed split 'valid' to 'dev'.")
     for need in ('train','dev','test'):
         if need not in data:
-            die(f"数据缺少 split: {need}")
+            die(f"Missing split: {need}")
     train, dev, test = data['train'], data['dev'], data['test']
     log(f"Sizes: train={len(train['raw_text'])}, dev={len(dev['raw_text'])}, test={len(test['raw_text'])}")
-    log("[Zscore] 计算 train/audio ...")
+    log("[Zscore] computing train/audio ...")
     mean_a, std_a = compute_zscore(train['audio']); log(f"audio mean/std: {mean_a.shape}/{std_a.shape}")
-    log("[Zscore] 计算 train/vision ...")
+    log("[Zscore] computing train/vision ...")
     mean_v, std_v = compute_zscore(train['vision']); log(f"vision mean/std: {mean_v.shape}/{std_v.shape}")
-    log("[Codebook] 拟合 GMM (audio)...")
+    log("[Codebook] fitting GMM (audio)...")
     cb_a = fit_gmm_codebook_from_frames(train['audio'], AUDIO_GMM_COMPONENTS, mean_a, std_a, name="audio")
-    log("[Codebook] 拟合 GMM (vision)...")
+    log("[Codebook] fitting GMM (vision)...")
     cb_v = fit_gmm_codebook_from_frames(train['vision'], VISUAL_GMM_COMPONENTS, mean_v, std_v, name="vision")
     log("[Convert] train ...")
     out_train = convert_split(train, nlp, cb_a, cb_v, mean_a, std_a, mean_v, std_v, "train")
@@ -445,9 +445,9 @@ def main():
     out_dev   = convert_split(dev,   nlp, cb_a, cb_v, mean_a, std_a, mean_v, std_v, "dev")
     log("[Convert] test ...")
     out_test  = convert_split(test,  nlp, cb_a, cb_v, mean_a, std_a, mean_v, std_v, "test")
-    log(f"保存到 {OUTPUT_PKL} ...")
+    log(f"Saving to {OUTPUT_PKL} ...")
     with open(OUTPUT_PKL, "wb") as f:
         pickle.dump({'train': out_train, 'dev': out_dev, 'test': out_test}, f)
-    log(f"[完成] 已保存：{OUTPUT_PKL}")
+    log(f"Saved: {OUTPUT_PKL}")
 if __name__ == "__main__":
     main()

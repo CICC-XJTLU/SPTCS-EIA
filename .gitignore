@@ -11,9 +11,12 @@ dataset/*
 
 pretrained_model/*
 !pretrained_model/.gitkeep
-!pretrained_model/sentilare_model/
-pretrained_model/sentilare_model/*
-!pretrained_model/sentilare_model/.gitkeep
+!pretrained_model/sentilare_roberta/
+pretrained_model/sentilare_roberta/*
+!pretrained_model/sentilare_roberta/.gitkeep
+!pretrained_model/sentilare_bert/
+pretrained_model/sentilare_bert/*
+!pretrained_model/sentilare_bert/.gitkeep
 pretrained-model/
 ch/
 default1/
