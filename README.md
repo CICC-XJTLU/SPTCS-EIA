@@ -155,9 +155,17 @@ vocab.txt
 .
 |-- train.py
 |-- dataset/
-|   |-- .gitkeep
 |   |-- preprocess_english_gmm.py
-|   `-- preprocess_chinese_gmm.py
+|   |-- preprocess_chinese_gmm.py
+|   |-- unaligned_504.pkl
+|   |-- MOunaligned_504mo.pkl
+|   |-- unaligned_3921.pkl
+|   |-- 1/
+|   |   |-- positive.txt
+|   |   `-- negative.txt
+|   `-- stanza_resources/
+|       |-- en/
+|       `-- zh/
 |-- networks/
 |   |-- __init__.py
 |   `-- SentiLARE/
@@ -165,11 +173,17 @@ vocab.txt
 |       |-- modeling_sentilr.py
 |       `-- modeling_sentilr_roberta.py
 |-- pretrained_model/
-|   |-- .gitkeep
 |   |-- sentilare_roberta/
-|   |   `-- .gitkeep
+|   |   |-- config.json
+|   |   |-- pytorch_model.bin
+|   |   |-- vocab.json
+|   |   |-- merges.txt
+|   |   |-- tokenizer_config.json
+|   |   `-- special_tokens_map.json
 |   `-- sentilare_bert/
-|       `-- .gitkeep
+|       |-- config.json
+|       |-- pytorch_model.bin
+|       `-- vocab.txt
 |-- utils/
 |   |-- databuilder.py
 |   |-- metric.py
