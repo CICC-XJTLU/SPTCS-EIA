@@ -33,6 +33,13 @@ Processed MOSI and MOSEI pickle files can be downloaded from:
 https://drive.google.com/drive/folders/1_u1Vt0_4g0RLoQbdslBwAdMslEdW1avI?usp=sharing
 ```
 
+Chinese CH-SIMS files can be downloaded from:
+
+```text
+https://thuiar.github.io/sims.github.io/chsims
+https://drive.google.com/drive/folders/1oplJ15kdS_OK0wHXycI8p77jnmwAHhbG?usp=sharing
+```
+
 Generate GMM-based processed pickle files:
 
 ```bash
