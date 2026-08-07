@@ -48,10 +48,6 @@ python preprocess_english_gmm.py
 python preprocess_chinese_gmm.py
 ```
 
-`preprocess_english_gmm.py` reads `unaligned_50.pkl` and writes `MOunaligned_504mo.pkl`.
-
-`preprocess_chinese_gmm.py` reads `unaligned_39.pkl` and writes `unaligned_3921.pkl`. For Chinese preprocessing, put `positive.txt` and `negative.txt` under `dataset/1/`.
-
 The language preprocessing resources are:
 
 - Stanza pretrained models: https://stanfordnlp.github.io/stanza/download_models.html
