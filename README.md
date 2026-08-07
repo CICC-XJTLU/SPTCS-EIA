@@ -181,7 +181,7 @@ python train.py --dataset mosi --seed 96 --n_epochs 25 --learning_rate 6e-5 --tr
 MOSEI example:
 
 ```bash
-python train.py --dataset mosei --data_path ./dataset/unaligned_3921.pkl --model_name_or_path ./pretrained_model/sentilare_roberta/
+python train.py --dataset mosei --data_path ./dataset/MOunaligned_504mo.pkl --model_name_or_path ./pretrained_model/sentilare_roberta/
 ```
 
 Chinese setting:
