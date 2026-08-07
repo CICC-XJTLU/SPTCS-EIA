@@ -53,20 +53,6 @@ The language preprocessing resources are:
 - NLTK SentiWordNet interface: https://www.nltk.org/api/nltk.corpus.reader.sentiwordnet.html
 - NTUSD for Chinese sentiment polarity: https://github.com/ntunlplab/NTUSD
 
-The Stanza resource directories used by the scripts are:
-
-```text
-dataset/stanza_resources/en/
-dataset/stanza_resources/zh/
-```
-
-The preprocessing scripts fit the audio and visual GMM codebooks from the training split with these default settings:
-
-```text
-AUDIO_GMM_COMPONENTS = 6
-VISUAL_GMM_COMPONENTS = 16
-```
-
 For English preprocessing, prepare the required NLTK corpora:
 
 ```python
