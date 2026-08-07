@@ -9,7 +9,6 @@ from pytorch_transformers import RobertaConfig
 from pytorch_transformers.modeling_roberta import ROBERTA_PRETRAINED_MODEL_ARCHIVE_MAP
 logger = logging.getLogger(__name__)
 class RobertaEmbeddings(BertEmbeddings):
-    """Same as BertEmbeddings with a tiny tweak for positional embeddings indexing."""
     def __init__(self, config, pos_tag_embedding=False, senti_embedding=False, polarity_embedding=False):
         super(RobertaEmbeddings, self).__init__(config,
                                                 pos_tag_embedding=pos_tag_embedding,
@@ -66,7 +65,6 @@ class RobertaModel(BertModel):
             head_mask=head_mask,
         )
 class RobertaLMHead(nn.Module):
-    """Roberta Head for masked language modeling."""
     def __init__(self, config):
         super(RobertaLMHead, self).__init__()
         self.dense = nn.Linear(config.hidden_size, config.hidden_size)
@@ -80,10 +78,6 @@ class RobertaLMHead(nn.Module):
         x = self.decoder(x) + self.bias
         return x
 class _LazyLinear(nn.Module):
-    """
-    首次前向时按输入维度构建 Linear，便于自适应原始 A/V 特征维度。
-    支持 [B,F] / [B,T,F] / [B,1,T,F]
-    """
     def __init__(self, out_features, bias=True):
         super().__init__()
         self.out_features = out_features
@@ -295,11 +289,6 @@ class SCEFPredictionHead(nn.Module):
             return zt, saliency_before, saliency_after
         return zt
     def CKA(self, features, attention_mask=None):
-        """
-        Kernelized causal attention (positive features + prefix sums):
-          out_t = (q_t^T * sum_{i<=t} k_i v_i^T) / (q_t^T * sum_{i<=t} k_i)
-        使用 softplus(k) 保证非负；前缀和实现 O(L) 因果聚合；数值上加 eps 防 0 除。
-        """
         B, L, H = features.shape
         q = self.cka_ln_qk(self.cka_q(features))
         k = self.cka_ln_qk(self.cka_k(features))
@@ -612,7 +601,6 @@ class RobertaForMultipleChoice(BertPreTrainedModel):
             outputs = (loss,) + outputs
         return outputs                                                          
 class RobertaForTokenClassification(BertPreTrainedModel):
-    """逐 token 任务保持标准做法：不引入 A/V，避免维度不匹配。"""
     config_class = RobertaConfig
     pretrained_model_archive_map = ROBERTA_PRETRAINED_MODEL_ARCHIVE_MAP
     base_model_prefix = "roberta"

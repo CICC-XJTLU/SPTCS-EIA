@@ -19,7 +19,6 @@ from pytorch_transformers.modeling_utils import PreTrainedModel, prune_linear_la
 from pytorch_transformers import BERT_PRETRAINED_MODEL_ARCHIVE_MAP
 logger = logging.getLogger(__name__)
 def load_tf_weights_in_bert(model, config, tf_checkpoint_path):
-    """ Load tf checkpoints in a pytorch model. """
     try:
         import re
         import numpy as np
@@ -84,7 +83,6 @@ try:
 except (ImportError, AttributeError) as e:
     BertLayerNorm = torch.nn.LayerNorm
 class BertEmbeddings(nn.Module):
-    """Construct the embeddings from word, position, token_type, POS, word-level and sentence-level sentiment embeddings."""
     def __init__(self, config, pos_tag_embedding=False, senti_embedding=False, polarity_embedding=False):
         super(BertEmbeddings, self).__init__()
         self.word_embeddings = nn.Embedding(config.vocab_size, config.hidden_size, padding_idx=0)
@@ -437,9 +435,6 @@ class BertForSequenceClassification(BertPreTrainedModel):
         else:
             return (total_loss + reg, logits) + outputs[2:]
 class BertForMultilabelClassification(BertPreTrainedModel):
-    """
-    多标签也复用 roberta 的融合头，然后接 Sigmoid；同样叠加 SP 正则。
-    """
     def __init__(self, config, pos_tag_embedding=False, senti_embedding=False, polarity_embedding=False):
         super().__init__(config)
         self.num_labels = config.num_labels
@@ -489,9 +484,6 @@ class BertForMultilabelClassification(BertPreTrainedModel):
         else:
             return (total_loss + reg, logits) + outputs[2:]
 class BertForMultipleChoice(BertPreTrainedModel):
-    """
-    Multiple-Choice 任务不引入 A/V 融合头，保持标准做法（与 roberta MC 实现一致的头部：CLS->Dropout->Linear）。
-    """
     def __init__(self, config, pos_tag_embedding=False, senti_embedding=False, polarity_embedding=False):
         super().__init__(config)
         self.bert = BertModel(config,
@@ -531,7 +523,6 @@ class BertForMultipleChoice(BertPreTrainedModel):
             out = (loss,) + out
         return out
 class BertForTokenClassification(BertPreTrainedModel):
-    """逐 token 任务保持标准做法：不引入 A/V 融合，避免维度不匹配。"""
     def __init__(self, config, pos_tag_embedding=False, senti_embedding=False, polarity_embedding=False):
         super().__init__(config)
         self.num_labels = config.num_labels

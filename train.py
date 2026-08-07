@@ -103,11 +103,6 @@ def _detect_model_type(model_dir: str) -> str:
 
                                         
 def _resolve_model_dir(p: str, fallback="./pretrained_model/sentilare_model"):
-    """把各种奇怪输入修正为真正的模型目录:
-       1) 如果传来的是 JSON 字符串，回退到 fallback
-       2) 如果是 .zip，自动解压到同名目录
-       3) 递归向下找到同时含 config.json 和 pytorch_model.bin 的那一层
-    """
     s = str(p).strip()
                         
     if s.startswith("{") and s.endswith("}"):
