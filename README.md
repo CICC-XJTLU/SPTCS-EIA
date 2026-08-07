@@ -154,7 +154,6 @@ vocab.txt
 |   |-- metric.py
 |   `-- set_seed.py
 |-- requirements.txt
-|-- requirement.txt
 |-- .gitignore
 `-- README.md
 ```
