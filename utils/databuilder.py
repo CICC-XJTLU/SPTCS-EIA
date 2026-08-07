@@ -2,8 +2,7 @@ import os, json, pickle
 import torch
 import numpy as np
 from torch.utils.data import DataLoader, TensorDataset
-from pytorch_transformers import BertTokenizer, RobertaTokenizer        
-
+from pytorch_transformers import BertTokenizer, RobertaTokenizer
 class InputFeatures(object):
     def __init__(self, input_ids, visual_ids, acoustic_ids, pos_ids, senti_ids, polarity_ids,
                  visual, acoustic, input_mask, segment_ids, label_id):
@@ -18,15 +17,10 @@ class InputFeatures(object):
         self.input_mask = input_mask
         self.segment_ids = segment_ids
         self.label_id = label_id
-
 class MultimodalConfig(object):
     def __init__(self, beta_shift, dropout_prob):
         self.beta_shift = beta_shift
         self.dropout_prob = dropout_prob
-
-                              
-                               
-                              
 def _detect_model_type(model_dir: str) -> str:
     cfg = os.path.join(model_dir, "config.json")
     if os.path.isfile(cfg):
@@ -35,11 +29,9 @@ def _detect_model_type(model_dir: str) -> str:
             if mt: return mt
         except Exception:
             pass
-                           
     if os.path.isfile(os.path.join(model_dir, "vocab.txt")):
         return "bert"
     return "roberta"
-
 def get_tokenizer(args):
     model_dir = args.model_name_or_path
     mt = _detect_model_type(model_dir)
@@ -47,32 +39,20 @@ def get_tokenizer(args):
         return BertTokenizer.from_pretrained(model_dir, do_lower_case=False)
     else:
         return RobertaTokenizer.from_pretrained(model_dir, do_lower_case=False)
-
 def _is_roberta_tokenizer(tokenizer) -> bool:
     return isinstance(tokenizer, RobertaTokenizer) or "roberta" in tokenizer.__class__.__name__.lower()
-
-                              
-                                    
-                              
 def convert_to_features(args, examples, max_seq_length, tokenizer):
     features = []
     is_roberta = _is_roberta_tokenizer(tokenizer)
-
-                                                                      
     special_budget = 3 if is_roberta else 2
-
     for (ex_index, example) in enumerate(examples):
         (words, visual, acoustic, pos_ids, senti_ids, visual_ids, acoustic_ids), label_id, segment = example
-
-                       
         tokens, inversions = [], []
         for idx, word in enumerate(words):
             sub = tokenizer.tokenize(word)
             tokens.extend(sub)
             inversions.extend([idx] * len(sub))
         assert len(tokens) == len(inversions)
-
-                                                          
         aligned_pos_ids, aligned_senti_ids = [], []
         prev_word = -1
         for inv_idx in inversions:
@@ -81,33 +61,24 @@ def convert_to_features(args, examples, max_seq_length, tokenizer):
                 aligned_senti_ids.append(senti_ids[inv_idx])
                 prev_word = inv_idx
             else:
-                aligned_pos_ids.append(4)          
-                aligned_senti_ids.append(1)                          
-
-                    
+                aligned_pos_ids.append(4)
+                aligned_senti_ids.append(1)
         if len(tokens) > max_seq_length - special_budget:
             keep = max_seq_length - special_budget
             tokens = tokens[:keep]
             aligned_pos_ids = aligned_pos_ids[:keep]
             aligned_senti_ids = aligned_senti_ids[:keep]
-
-                                       
         visual = np.array(visual)
         visual_ids = np.array(visual_ids)
         acoustic = np.array(acoustic)
         acoustic_ids = np.array(acoustic_ids)
-
-                                 
         input_ids, pos_out, senti_out, input_mask, segment_ids, polarity_ids = \
             prepare_sentilare_input(args, tokens, aligned_pos_ids, aligned_senti_ids, tokenizer, is_roberta)
-
-                 
         assert len(input_ids) == args.max_seq_length
         assert len(input_mask) == args.max_seq_length
         assert len(segment_ids) == args.max_seq_length
         assert len(pos_out) == args.max_seq_length
         assert len(senti_out) == args.max_seq_length
-
         features.append(
             InputFeatures(
                 input_ids=input_ids,
@@ -124,56 +95,39 @@ def convert_to_features(args, examples, max_seq_length, tokenizer):
             )
         )
     return features
-
 def prepare_sentilare_input(args, tokens, pos_ids, senti_ids, tokenizer, is_roberta: bool):
-                    
     CLS = getattr(tokenizer, "cls_token", "<s>")
     SEP = getattr(tokenizer, "sep_token", "</s>")
     if is_roberta:
-                                  
         tokens = [CLS] + tokens + [SEP, SEP]
         pos_ids = [4] + pos_ids + [4, 4]
-        senti_ids = [1] + senti_ids + [1, 1]                 
+        senti_ids = [1] + senti_ids + [1, 1]
     else:
-                             
         tokens = [CLS] + tokens + [SEP]
         pos_ids = [4] + pos_ids + [4]
         senti_ids = [1] + senti_ids + [1]
-
     input_ids = tokenizer.convert_tokens_to_ids(tokens)
-    segment_ids = [0] * len(input_ids)        
+    segment_ids = [0] * len(input_ids)
     input_mask = [1] * len(input_ids)
-
-         
     pad_length = args.max_seq_length - len(input_ids)
     if pad_length < 0:
-                               
         input_ids = input_ids[:args.max_seq_length]
         pos_ids = pos_ids[:args.max_seq_length]
         senti_ids = senti_ids[:args.max_seq_length]
         segment_ids = segment_ids[:args.max_seq_length]
         input_mask = input_mask[:args.max_seq_length]
         pad_length = 0
-
     if pad_length:
         input_ids += [0] * pad_length
         pos_ids   += [4] * pad_length
         senti_ids += [1] * pad_length
         segment_ids += [0] * pad_length
         input_mask  += [0] * pad_length
-
-                                
     polarity_ids = [5] * args.max_seq_length
-
     return input_ids, pos_ids, senti_ids, input_mask, segment_ids, polarity_ids
-
-                              
-                 
-                              
 def get_appropriate_dataset(args, data):
     tokenizer = get_tokenizer(args)
     features = convert_to_features(args, data, args.max_seq_length, tokenizer)
-
     all_input_ids = torch.tensor([f.input_ids for f in features], dtype=torch.long)
     all_visual_ids = torch.tensor([f.visual_ids for f in features], dtype=torch.long)
     all_acoustic_ids = torch.tensor([f.acoustic_ids for f in features], dtype=torch.long)
@@ -185,7 +139,6 @@ def get_appropriate_dataset(args, data):
     all_visual = torch.tensor([f.visual for f in features], dtype=torch.float)
     all_acoustic = torch.tensor([f.acoustic for f in features], dtype=torch.float)
     all_label_ids = torch.tensor([f.label_id for f in features], dtype=torch.float)
-
     dataset = TensorDataset(
         all_input_ids,
         all_visual_ids,
@@ -200,24 +153,19 @@ def get_appropriate_dataset(args, data):
         all_label_ids,
     )
     return dataset
-
 def set_up_data_loader(args):
     with open(args.data_path, "rb") as handle:
         data = pickle.load(handle)
-
     train_data = data["train"]
     dev_data = data["dev"]
     test_data = data["test"]
-
     train_dataset = get_appropriate_dataset(args, train_data)
     dev_dataset = get_appropriate_dataset(args, dev_data)
     test_dataset = get_appropriate_dataset(args, test_data)
-
     num_train_optimization_steps = (
         int(len(train_dataset) / args.train_batch_size / args.gradient_accumulation_step)
         * args.n_epochs
     )
-
     train_dataloader = DataLoader(
         train_dataset, batch_size=args.train_batch_size, shuffle=True, drop_last=True
     )
@@ -227,18 +175,15 @@ def set_up_data_loader(args):
     test_dataloader = DataLoader(
         test_dataset, batch_size=args.test_batch_size, shuffle=True
     )
-
     return (
         train_dataloader,
         dev_dataloader,
         test_dataloader,
         num_train_optimization_steps,
     )
-                          
 def build_side_loader_from_original_pkl(args):
     import pickle, torch
     from torch.utils.data import Dataset, DataLoader
-
     class _SideAVDataset(Dataset):
         def __init__(self, split_dict):
             import numpy as np
@@ -246,12 +191,9 @@ def build_side_loader_from_original_pkl(args):
             self.vision = split_dict["vision"].astype("float32")
             self.a_len = split_dict["audio_lengths"].astype("int64")
             self.v_len = split_dict["vision_lengths"].astype("int64")
-                  
             self.N, _, self.Da = self.audio.shape
             _, _, self.Dv = self.vision.shape
-
         def __len__(self): return self.N
-
         def __getitem__(self, i):
             import torch
             a = torch.from_numpy(self.audio[i, :self.a_len[i]])
@@ -260,9 +202,8 @@ def build_side_loader_from_original_pkl(args):
                 "audio": a, "vision": v,
                 "a_len": torch.tensor(self.a_len[i]),
                 "v_len": torch.tensor(self.v_len[i]),
-                "idx": i,                
+                "idx": i,
             }
-
         @staticmethod
         def collate(batch):
             from torch.nn.utils.rnn import pad_sequence
@@ -272,14 +213,11 @@ def build_side_loader_from_original_pkl(args):
             v_len = torch.stack([b["v_len"] for b in batch])
             idx = torch.tensor([b["idx"] for b in batch])
             return {"audio":A,"vision":V,"a_len":a_len,"v_len":v_len,"idx":idx}
-
     with open(args.data_path, "rb") as f:
         all_splits = pickle.load(f)
-
     def _make(split_name, bs):
         ds = _SideAVDataset(all_splits[split_name])
         return DataLoader(ds, batch_size=bs, shuffle=False, collate_fn=_SideAVDataset.collate), ds.Da, ds.Dv
-
     side_train, Da, Dv = _make("train", args.train_batch_size)
     side_valid, _, _  = _make("valid" if "valid" in all_splits else "dev", args.dev_batch_size)
     side_test,  _, _  = _make("test",  args.test_batch_size)

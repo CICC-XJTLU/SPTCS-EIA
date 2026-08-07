@@ -1,6 +1,5 @@
 import numpy as np
 from sklearn.metrics import accuracy_score, f1_score
-
 def score_model(preds, labels, use_zero=False):
     mae = np.mean(np.absolute(preds - labels))
     corr = np.corrcoef(preds, labels)[0][1]
@@ -12,5 +11,4 @@ def score_model(preds, labels, use_zero=False):
     labels = labels >= 0
     f_score = f1_score(labels, preds, average="weighted")
     acc = accuracy_score(labels, preds)
-
     return acc, mae, corr, f_score

@@ -87,12 +87,12 @@ class _LazyLinear(nn.Module):
         if x is None:
             return None
         if x.dim() == 4 and x.size(1) == 1:
-            x = x.squeeze(1)                          
+            x = x.squeeze(1)
         orig = x.shape
         if x.dim() == 2:
             x_2d = x
         elif x.dim() == 3:
-            x_2d = x.reshape(-1, x.size(-1))           
+            x_2d = x.reshape(-1, x.size(-1))
         else:
             raise ValueError(f"_LazyLinear expects [B,F] or [B,T,F] (or [B,1,T,F]), got {orig}")
         in_features = x_2d.size(-1)
@@ -160,14 +160,14 @@ class SCEFPredictionHead(nn.Module):
         self.a_proj = _LazyLinear(H)
         self.v_proj = _LazyLinear(H)
         self.use_causal_av = bool(getattr(config, "use_causal_av", True))
-        self.ca_layers = int(getattr(config, "ca_layers", 1))          
+        self.ca_layers = int(getattr(config, "ca_layers", 1))
         self.ca_kernel = int(getattr(config, "ca_kernel", 3))
         self.ca_dilation_base = int(getattr(config, "ca_dilation_base", 2))
         if self.use_causal_av:
             TCF_blocks = []
             for i in range(self.ca_layers):
                 dil = self.ca_dilation_base ** i
-                pad = dil * (self.ca_kernel - 1)             
+                pad = dil * (self.ca_kernel - 1)
                 dw = nn.Conv1d(H, H, kernel_size=self.ca_kernel, dilation=dil,
                                groups=H, bias=False)
                 pw = nn.Conv1d(H, H, kernel_size=1, bias=False)
@@ -188,7 +188,7 @@ class SCEFPredictionHead(nn.Module):
             nn.Dropout(p),
             nn.Linear(2 * H, H)
         )
-        self.ERA_temp = float(getattr(config, "ERA_temp", 1.0))      
+        self.ERA_temp = float(getattr(config, "ERA_temp", 1.0))
         self.ERA_energy = nn.Sequential(
             nn.LayerNorm(3 * H),
             nn.Linear(3 * H, H), nn.GELU(),
@@ -230,8 +230,8 @@ class SCEFPredictionHead(nn.Module):
     @staticmethod
     def _normalize_seq(x):
         if x is None: return None
-        if x.dim() == 4 and x.size(1) == 1: x = x.squeeze(1)           
-        if x.dim() == 2: x = x.unsqueeze(1)                            
+        if x.dim() == 4 and x.size(1) == 1: x = x.squeeze(1)
+        if x.dim() == 2: x = x.unsqueeze(1)
         return x if x.dim() == 3 else None
     def _moddrop(self, z):
         if self.moddrop_p <= 0.0 or not self.training:
@@ -275,14 +275,14 @@ class SCEFPredictionHead(nn.Module):
         return torch.nan_to_num((before - after) / before.abs().clamp_min(self._eps) * 100.0)
     def TGAP(self, features, attention_mask=None, return_saliency=False):
         B, L, H = features.shape
-        phi = self.TGAP_phi(features)                                 
-        g = self.TGAP_gate(phi)                                                
+        phi = self.TGAP_phi(features)
+        g = self.TGAP_gate(phi)
         if attention_mask is not None:
             g = g * attention_mask.to(dtype=g.dtype).unsqueeze(-1)
-        cnt = g.sum(dim=1).clamp_min(1.0)                          
+        cnt = g.sum(dim=1).clamp_min(1.0)
         pooled = torch.nan_to_num((g * phi).sum(dim=1) / cnt)
-        zt = self.TGAP_rho(pooled)                                  
-        zt = 0.5 * zt + 0.5 * features[:, 0, :]                        
+        zt = self.TGAP_rho(pooled)
+        zt = 0.5 * zt + 0.5 * features[:, 0, :]
         if return_saliency:
             saliency_before = features.detach().float().norm(p=2, dim=-1).to(features.dtype)
             saliency_after = g.squeeze(-1)
@@ -292,43 +292,43 @@ class SCEFPredictionHead(nn.Module):
         B, L, H = features.shape
         q = self.cka_ln_qk(self.cka_q(features))
         k = self.cka_ln_qk(self.cka_k(features))
-        k = F.softplus(k)                                           
-        v = self.cka_ln_v(self.cka_v(features))                      
+        k = F.softplus(k)
+        v = self.cka_ln_v(self.cka_v(features))
         if attention_mask is not None:
-            m = attention_mask.to(dtype=k.dtype).unsqueeze(-1)           
+            m = attention_mask.to(dtype=k.dtype).unsqueeze(-1)
             k = k * m
             v = v * m
-        K_cum  = torch.cumsum(k, dim=1)                              
-        KV_cum = torch.cumsum(k.unsqueeze(-1) * v.unsqueeze(2), dim=1)             
+        K_cum  = torch.cumsum(k, dim=1)
+        KV_cum = torch.cumsum(k.unsqueeze(-1) * v.unsqueeze(2), dim=1)
         num = torch.einsum('blr,blrh->blh', q, KV_cum)
         den = torch.einsum('blr,blr->bl',   q, K_cum).unsqueeze(-1).clamp_min(self._eps)
-        out = num / den                                               
+        out = num / den
         out = torch.nan_to_num(out)
         if attention_mask is not None:
-            m = attention_mask.to(dtype=out.dtype).unsqueeze(-1)           
+            m = attention_mask.to(dtype=out.dtype).unsqueeze(-1)
             cnt = m.sum(dim=1).clamp_min(1.0)
             zc = (out * m).sum(dim=1) / cnt
         else:
             zc = out.mean(dim=1)
-        return zc         
+        return zc
     def TCF(self, xH):
         if not self.use_causal_av or self.ca_layers == 0:
             return xH
         if xH.size(1) == 0:
             return xH
-        y = xH.transpose(1, 2)                      
+        y = xH.transpose(1, 2)
         for blk in self.TCF_blocks:
             y_in = y
-            y = blk["pad"](y)                                 
+            y = blk["pad"](y)
             y = blk["dw"](y)
             y = F.gelu(y)
             y = blk["pw"](y)
-            y = y + y_in                               
-            yt = y.transpose(1, 2)                          
+            y = y + y_in
+            yt = y.transpose(1, 2)
             yt = blk["ln"](yt)
             y  = yt.transpose(1, 2)
         return y.transpose(1, 2)
-    def MFE(self, xH):                    
+    def MFE(self, xH):
         B, T, H = xH.shape
         if T == 0:
             return torch.zeros(B, H, device=xH.device, dtype=xH.dtype)
@@ -344,13 +344,13 @@ class SCEFPredictionHead(nn.Module):
         z = torch.cat([mean_t, std_t, max_t, lowf], dim=-1)
         z = torch.nan_to_num(z)
         z = self.mlp_tf(z)
-        return z         
+        return z
     def CTHE(self, x, proj, return_seq=False):
         x = self._normalize_seq(x)
         if x is None:
             return (None, None) if return_seq else None
-        xH_before = F.gelu(proj(x))                   
-        xH_after = self.TCF(xH_before)                   
+        xH_before = F.gelu(proj(x))
+        xH_after = self.TCF(xH_before)
         z = self.MFE(xH_after)
         return (z, xH_before, xH_after) if return_seq else z
     def ERA(self, zt, za, zv):
@@ -361,24 +361,24 @@ class SCEFPredictionHead(nn.Module):
         if zv is None: zv = torch.zeros(B, H, device=zt.device, dtype=zt.dtype)
         za = self._moddrop(za)
         zv = self._moddrop(zv)
-        fused_in = torch.cat([zt, za, zv], dim=-1)                   
-        logits32 = self.ERA_energy(fused_in.float())                
+        fused_in = torch.cat([zt, za, zv], dim=-1)
+        logits32 = self.ERA_energy(fused_in.float())
         logits32 = torch.nan_to_num(logits32)
         T = self.ERA_temp if self.ERA_temp > 0 else 1.0
-        w = torch.softmax(-logits32 / T, dim=-1).to(zt.dtype)            
+        w = torch.softmax(-logits32 / T, dim=-1).to(zt.dtype)
         avail = torch.tensor([1.0, a_avail, v_avail], device=zt.device, dtype=zt.dtype).view(1, 3)
         w = w * avail
         w = w / w.sum(dim=1, keepdim=True).clamp_min(self._eps)
-        z = w[:, 0:1] * zt + w[:, 1:2] * za + w[:, 2:3] * zv         
+        z = w[:, 0:1] * zt + w[:, 1:2] * za + w[:, 2:3] * zv
         return z, (zt, za, zv, w)
     def forward(self, features, visual=None, visual_ids=None, acoustic=None, acoustic_ids=None,
                 attention_mask=None, **kwargs):
         assert features.dim() == 3
         zTGAP, saliency_before, saliency_after = self.TGAP(features, attention_mask, return_saliency=True)
-        z_CKA  = self.CKA(features, attention_mask)           
+        z_CKA  = self.CKA(features, attention_mask)
         g_in = torch.cat([zTGAP, z_CKA, features[:, 0, :]], dim=-1)
-        g_a  = self.anchor_gate(g_in)                                          
-        zt   = g_a * zTGAP + (1 - g_a) * z_CKA                       
+        g_a  = self.anchor_gate(g_in)
+        zt   = g_a * zTGAP + (1 - g_a) * z_CKA
         za, a_before, a_after = self.CTHE(acoustic, self.a_proj, return_seq=True)
         zv, v_before, v_after = self.CTHE(visual,   self.v_proj, return_seq=True)
         z, (zt_, za_, zv_, w_) = self.ERA(zt, za, zv)
@@ -398,7 +398,7 @@ class SCEFPredictionHead(nn.Module):
         L_privsep = _cos2(p_a, p_v)
         L_adv = zt32.new_tensor(0.0)
         if self.use_sp_adv:
-            S = torch.stack([zt32, za32, zv32], dim=1)           
+            S = torch.stack([zt32, za32, zv32], dim=1)
             avail = torch.tensor([1, int(za is not None), int(zv is not None)],
                                  device=zt32.device, dtype=torch.bool)
             logits = self.sp_disc(self.grl(S.reshape(-1, self.H)))
@@ -501,7 +501,7 @@ class RobertaForSequenceClassification(BertPreTrainedModel):
         else:
             total_loss = total_loss + reg
             outputs = (total_loss, logits) + outputs[2:]
-        return outputs                                                 
+        return outputs
 class RobertaForMultiLabelClassification(BertPreTrainedModel):
     config_class = RobertaConfig
     pretrained_model_archive_map = ROBERTA_PRETRAINED_MODEL_ARCHIVE_MAP
@@ -550,7 +550,7 @@ class RobertaForMultiLabelClassification(BertPreTrainedModel):
         else:
             total_loss = total_loss + reg
             outputs = (total_loss, logits) + outputs[2:]
-        return outputs                                                 
+        return outputs
 class RobertaForMultipleChoice(BertPreTrainedModel):
     config_class = RobertaConfig
     pretrained_model_archive_map = ROBERTA_PRETRAINED_MODEL_ARCHIVE_MAP
@@ -599,7 +599,7 @@ class RobertaForMultipleChoice(BertPreTrainedModel):
         if labels is not None:
             loss = CrossEntropyLoss()(reshaped_logits, labels)
             outputs = (loss,) + outputs
-        return outputs                                                          
+        return outputs
 class RobertaForTokenClassification(BertPreTrainedModel):
     config_class = RobertaConfig
     pretrained_model_archive_map = ROBERTA_PRETRAINED_MODEL_ARCHIVE_MAP

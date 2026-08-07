@@ -1,16 +1,87 @@
-# SCEF
+# SPTCS-EIA
 
 PyTorch implementation of **Semantic Purification and Time-Causal Stabilization with Energy-Inspired Arbitration Framework (SCEF)** for multimodal sentiment analysis.
 
-## Overview
+## Framework
 
-SCEF contains three main components:
+SCEF predicts sentiment from text, audio, and visual modalities. The model contains:
 
-- **SCPS**: Semantic Causal Purification and Stabilization for textual representations.
-- **CTHE**: Causal Time-Frequency Heterogeneous Enhancement for audio and visual representations.
-- **ERA**: Energy-Inspired Recalibration and Arbitration for multimodal fusion.
+- **SCPS** for Semantic Causal Purification and Stabilization of textual representations.
+- **CTHE** for Causal Time-Frequency Heterogeneous Enhancement of acoustic and visual representations.
+- **ERA** for Energy-Inspired Recalibration and Arbitration during multimodal fusion.
 
-The training script prints epoch-level training and testing metrics only. It does not select or save the best checkpoint according to test-set performance.
+The training script reports epoch-level training and testing metrics. It does not save checkpoints or select the best epoch according to test-set performance.
+
+## Requirements
+
+The recommended environment is:
+
+- Python 3.8
+- CUDA-enabled GPU
+- PyTorch 1.8.1
+- torchvision 0.9.1
+
+Install dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+## Data
+
+Processed MOSI and MOSEI pickle files can be downloaded from:
+
+```text
+https://drive.google.com/drive/folders/1_u1Vt0_4g0RLoQbdslBwAdMslEdW1avI?usp=sharing
+```
+
+Put the dataset files under:
+
+```text
+dataset/
+```
+
+The default training command expects:
+
+```text
+dataset/unaligned_504.pkl
+```
+
+Other processed files can also be used by passing `--data_path`, for example:
+
+```text
+dataset/unaligned_3921.pkl
+dataset/MOunaligned_504mo.pkl
+```
+
+Each pickle file should contain `train`, `dev`, and `test` splits.
+
+## Pretrained Model
+
+Download the SentiLARE pretrained files from:
+
+```text
+https://drive.google.com/file/d/1onz0ds0CchBRFcSc_AkTLH_AZX_iNTjO/view?usp=share_link
+```
+
+Put all files under:
+
+```text
+pretrained_model/sentilare_model/
+```
+
+The directory should contain the model and tokenizer files required by `from_pretrained`, including:
+
+```text
+config.json
+pytorch_model.bin
+vocab.json
+merges.txt
+tokenizer_config.json
+special_tokens_map.json
+```
+
+If the pretrained model is BERT-based, `vocab.txt` is required instead of the RoBERTa tokenizer files.
 
 ## Project Structure
 
@@ -34,85 +105,50 @@ The training script prints epoch-level training and testing metrics only. It doe
 |   |-- metric.py
 |   `-- set_seed.py
 |-- requirements.txt
+|-- requirement.txt
 |-- .gitignore
 `-- README.md
 ```
 
-## Data And Checkpoints
+## Run
 
-Large files are not included in this repository.
-
-The repository keeps the required runtime folders with `.gitkeep` files. Large data and checkpoints are ignored by git and must be placed manually.
-
-Place the processed multimodal dataset pickle files under:
-
-```text
-dataset/
-```
-
-For the default MOSI setting, put the processed file here:
-
-```text
-dataset/unaligned_504.pkl
-```
-
-If you use other processed splits, pass the path through `--data_path`, for example:
-
-```text
-dataset/unaligned_3921.pkl
-dataset/MOunaligned_504mo.pkl
-```
-
-Place the SentiLARE pretrained checkpoint files under:
-
-```text
-pretrained_model/sentilare_model/
-```
-
-The directory must contain the HuggingFace-style model files required by `from_pretrained`, at minimum:
-
-```text
-pretrained_model/sentilare_model/config.json
-pretrained_model/sentilare_model/pytorch_model.bin
-pretrained_model/sentilare_model/vocab.json
-pretrained_model/sentilare_model/merges.txt
-pretrained_model/sentilare_model/tokenizer_config.json
-pretrained_model/sentilare_model/special_tokens_map.json
-```
-
-## Installation
-
-```bash
-pip install -r requirements.txt
-```
-
-## Training
-
-Run the default configuration:
+Default training:
 
 ```bash
 python train.py
 ```
 
-Run with explicit paths:
+Training with explicit paths:
 
 ```bash
-python train.py \
-  --data_path ./dataset/unaligned_504.pkl \
-  --model_name_or_path ./pretrained_model/sentilare_model/
+python train.py --data_path ./dataset/unaligned_504.pkl --model_name_or_path ./pretrained_model/sentilare_model/
 ```
 
-Common arguments:
+Common MOSI setting:
 
 ```bash
-python train.py \
-  --dataset mosi \
-  --seed 96 \
-  --n_epochs 25 \
-  --learning_rate 6e-5 \
-  --train_batch_size 128
+python train.py --dataset mosi --seed 96 --n_epochs 25 --learning_rate 6e-5 --train_batch_size 128
 ```
+
+MOSEI example:
+
+```bash
+python train.py --dataset mosei --data_path ./dataset/unaligned_3921.pkl --model_name_or_path ./pretrained_model/sentilare_model/
+```
+
+## Arguments
+
+Important arguments in `train.py`:
+
+- `--dataset`: `mosi` or `mosei`.
+- `--data_path`: path to the processed multimodal pickle file.
+- `--model_name_or_path`: path to the SentiLARE pretrained model directory.
+- `--seed`: random seed.
+- `--n_epochs`: number of training epochs.
+- `--learning_rate`: learning rate.
+- `--train_batch_size`: training batch size.
+- `--use_wandb`: enable Weights & Biases logging.
 
 ## Citation
 
-If this code is useful for your research, please cite the corresponding SCEF paper. The BibTeX entry will be updated after publication.
+If this code is useful for your research, please cite the corresponding SCEF paper after publication.

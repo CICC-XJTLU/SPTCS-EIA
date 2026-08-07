@@ -3,7 +3,6 @@ import random
 import numpy as np
 import os
 import argparse
-
 def seed(s):
     if isinstance(s, int):
         if 0 <= s <= 9999:
@@ -18,10 +17,8 @@ def seed(s):
         raise argparse.ArgumentTypeError(
             "Integer value is expected. Recieved {0}".format(s)
         )
-
 def set_random_seed(seed: int):
     print("Seed: {}".format(seed))
-
     torch.backends.cudnn.benchmark = False
     torch.backends.cudnn.enabled = False
     torch.backends.cudnn.deterministic = True
