@@ -56,6 +56,25 @@ dataset/MOunaligned_504mo.pkl
 
 Each pickle file should contain `train`, `dev`, and `test` splits.
 
+The repository also provides GMM-based preprocessing scripts:
+
+```bash
+cd dataset
+python preprocess_english_gmm.py
+python preprocess_chinese_gmm.py
+```
+
+`preprocess_english_gmm.py` reads `unaligned_50.pkl` and writes `MOunaligned_504mo.pkl`.
+
+`preprocess_chinese_gmm.py` reads `unaligned_39.pkl` and writes `unaligned_3921.pkl`. For Chinese preprocessing, put `positive.txt` and `negative.txt` under `dataset/1/`.
+
+The Stanza resource directories used by the scripts are:
+
+```text
+dataset/stanza_resources/en/
+dataset/stanza_resources/zh/
+```
+
 ## Pretrained Model
 
 Download the SentiLARE pretrained files from:
@@ -89,7 +108,9 @@ If the pretrained model is BERT-based, `vocab.txt` is required instead of the Ro
 .
 |-- train.py
 |-- dataset/
-|   `-- .gitkeep
+|   |-- .gitkeep
+|   |-- preprocess_english_gmm.py
+|   `-- preprocess_chinese_gmm.py
 |-- networks/
 |   |-- __init__.py
 |   `-- SentiLARE/

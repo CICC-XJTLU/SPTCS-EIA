@@ -6,6 +6,8 @@ __pycache__/
 
 dataset/*
 !dataset/.gitkeep
+!dataset/preprocess_english_gmm.py
+!dataset/preprocess_chinese_gmm.py
 
 pretrained_model/*
 !pretrained_model/.gitkeep
