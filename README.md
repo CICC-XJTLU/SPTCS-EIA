@@ -1,4 +1,4 @@
-# SPTCS-EIA
+# SCEF
 
 PyTorch implementation of **Semantic Purification and Time-Causal Stabilization with Energy-Inspired Arbitration Framework (SCEF)** for multimodal sentiment analysis.
 
