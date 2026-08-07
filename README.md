@@ -33,27 +33,6 @@ Processed MOSI and MOSEI pickle files can be downloaded from:
 https://drive.google.com/drive/folders/1_u1Vt0_4g0RLoQbdslBwAdMslEdW1avI?usp=sharing
 ```
 
-Put the dataset files under:
-
-```text
-dataset/
-```
-
-The default training command expects:
-
-```text
-dataset/unaligned_504.pkl
-```
-
-Other processed files can also be used by passing `--data_path`, for example:
-
-```text
-dataset/unaligned_3921.pkl
-dataset/MOunaligned_504mo.pkl
-```
-
-Each pickle file must contain `train`, `dev`, and `test` splits.
-
 Generate GMM-based processed pickle files:
 
 ```bash
