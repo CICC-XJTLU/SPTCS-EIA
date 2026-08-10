@@ -14,10 +14,10 @@ SCEF predicts sentiment from text, audio, and visual modalities. The model conta
 
 The recommended environment is:
 
-- Python 3.8
-- CUDA-enabled GPU
-- PyTorch 1.8.1
-- torchvision 0.9.1
+- Python 3.10.12
+- PyTorch 2.7.0 (cu128)
+- CUDA Runtime 12.8
+- NVIDIA GeForce RTX 5090, 32 GB VRAM
 
 Install dependencies:
 
