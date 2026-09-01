@@ -1,3 +1,20 @@
+## Citation
+
+If you find this work or code useful, please cite our paper:
+
+> M. Zhu, Y. Pan, Z. Li, Y. Wang, D. Wu, K. Wang, and Z. Xu, “Semantic Purification and Time-Causal Stabilization with Energy-Inspired Arbitration for Multimodal Sentiment Analysis,” *IEEE Transactions on Affective Computing*, 2026.
+
+```bibtex
+@article{zhu2026semantic,
+  author  = {Minghui Zhu and Yushan Pan and Zuhe Li and Yihong Wang and Di Wu and Kaiwei Wang and Zhijie Xu},
+  title   = {Semantic Purification and Time-Causal Stabilization with Energy-Inspired Arbitration for Multimodal Sentiment Analysis},
+  journal = {IEEE Transactions on Affective Computing},
+  year    = {2026}
+}
+```
+
+Paper: https://ieeexplore.ieee.org/document/11662382
+
 # SCEF
 
 PyTorch implementation of **Semantic Purification and Time-Causal Stabilization with Energy-Inspired Arbitration Framework (SCEF)** for multimodal sentiment analysis.
