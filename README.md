@@ -1,4 +1,5 @@
 
+
 # SCEF
 
 PyTorch implementation of **Semantic Purification and Time-Causal Stabilization with Energy-Inspired Arbitration Framework (SCEF)** for multimodal sentiment analysis.
@@ -6,6 +7,7 @@ The corresponding paper has been published in IEEE Transactions on Affective Com
 
 ## Framework
 
+<img width="4560" height="2295" alt="主图gai (1)" src="https://github.com/user-attachments/assets/b6f7d246-cbb4-4def-8d74-7be3e0693db7" />
 SCEF predicts sentiment from text, audio, and visual modalities. The model contains:
 
 - **SCPS** for Semantic Causal Purification and Stabilization of textual representations.
